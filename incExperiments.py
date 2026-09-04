@@ -13,25 +13,24 @@ def main():
     #App (Flink Job) Configuration - parameters.yml
     bootStrapServers = "172.16.0.64:9092,172.16.0.81:9092"  #cluster
     # bootStrapServers = "localhost:9092"    #local
-    topicPrefix = "testCC"
-    outputTopicPrefix = "testCCoutput"
+    topicPrefix = "out"
+    outputTopicPrefix = "outCC"
     parallelism = [30]
     idleness = 1
-    windowSize = [5]
-    windowSlide = [5]
-    stateExpirationTimer = 21
+    windowSize = [10]
+    windowSlide = [1]
     sourceOffset = "latest" #"earliest" or "latest
     query = "CC"
     approach = ["inc"]
 
     #Input Generator rate
-    rateLimiter = 150000000.0
+    rateLimiter = 1000.0
 
     #Experiment parameters
-    experimentFrequency = 1
-    executionTimeSeconds = 60 * 1.5
+    experimentFrequency = 2
+    executionTimeSeconds = 60 * 5
     waitBetweenExecutionsSec = 10
-    deploymentTime = 3  #pause between flink pipeline deployment and input data generation
+    deploymentTime = 1.5 * 60 #pause between flink pipeline deployment and input data generation
 
     #paths
     conf_file_home = "/home/komal/PycharmProjects/FlinkRESTAPI/parameters_streamingGraph.yml" #path your system
@@ -42,11 +41,8 @@ def main():
 
 
     flinkBinaryPath = "aaic-shk-flink001 /mnt/flink/flinkBinaries/flink-1.20.2/"
-    kafkaBinaryPath = "aaic-shk-kafka001 /home/ubuntu/kafka/kafka_2.12-2.4.0/"
-    jarFilePath = "/home/komal/IdeaProjects/StreamingGraph/target/StreamingGraph-1.0.jar" #flink job jar on your system
+    jarFilePath = "/home/komal/IdeaProjects/StreamingGraph2/target/StreamingGraph-1.0.jar" #flink job jar on your system
     generatorJarPath = "aaic-shk-kafka001:/home/ubuntu/kafka/kafka_2.12-2.4.0/SendGzipToKafka-1.0-jar-with-dependencies.jar" #generator jar on cluster
-
-
 
     yaml = ruamel.yaml.YAML()
     yaml.preserve_quotes = True
@@ -68,13 +64,13 @@ def main():
                     topic = f"{topicPrefix}-{a}-{p}p-{wSize}wsz-{wSlide}wsl"
                     outputTopic = f"{outputTopicPrefix}-{a}-{p}p-{wSize}wsz-{wSlide}wsl"
 
-                    deleteKafkaTopic(topic, bootStrapServers, kafkaBinaryPath)
-                    deleteKafkaTopic(outputTopic, bootStrapServers, kafkaBinaryPath)
-                    deleteKafkaTopic("messages", bootStrapServers, kafkaBinaryPath)
-
-                    createKafkaTopic(topic, p, bootStrapServers, kafkaBinaryPath)
-                    createKafkaTopic(outputTopic, p, bootStrapServers, kafkaBinaryPath)
-                    createKafkaTopic("messages",p, bootStrapServers, kafkaBinaryPath)
+                    # deleteKafkaTopic(topic, bootStrapServers, kafkaBinaryPath)
+                    # deleteKafkaTopic(outputTopic, bootStrapServers, kafkaBinaryPath)
+                    # deleteKafkaTopic("messages", bootStrapServers, kafkaBinaryPath)
+                    #
+                    # createKafkaTopic(topic, p, bootStrapServers, kafkaBinaryPath)
+                    # createKafkaTopic(outputTopic, p, bootStrapServers, kafkaBinaryPath)
+                    # createKafkaTopic("messages",p, bootStrapServers, kafkaBinaryPath)
 
                     conf['parameters']['kafka']['kafkaBootStrapServers'] = bootStrapServers
                     conf['parameters']['kafka']['inputTopic'] = topic
@@ -83,7 +79,7 @@ def main():
                     conf['parameters']['flink']['idleness'] = idleness
                     conf['parameters']['flink']['windowSize'] = wSize
                     conf['parameters']['flink']['windowSlide'] = wSlide
-                    conf['parameters']['flink']['stateExpirationTimer'] = stateExpirationTimer
+                    conf['parameters']['flink']['stateExpirationTimer']  = stateExpirationTimer = 1*wSize
                     conf['parameters']['flink']['sourceOffset'] = sourceOffset
                     conf['parameters']['app']['query'] = query
                     conf['parameters']['app']['approach'] = a
@@ -103,16 +99,30 @@ def executeAndSaveLatency(experimentFrequency, executionTimeSeconds, waitBetween
                           wSize, wSlide, approach, jarFilePath, startCluster,stopCluster, outputbaseName, bootStrapServers, topic,
                           outputTopic, idleness, stateExpirationTimer, rateLimiter, generatorJarPath, deploymentTime, generatorConf_home,generatorConf_dest):
 
-    outputFilePathAndName = f"throughput/{outputbaseName}-{approach}-{parallelism}p-{wSize}wsz-{wSlide}wsl.csv"
-    logFilePathAndName = f"logs/{outputbaseName}-{approach}-{parallelism}p-{wSize}wsz-{wSlide}wsl.csv"
+
 
     base_url = "http://localhost:29999/"
-
-    logFile = openFile(logFilePathAndName)
 
     i = 0
     while i < experimentFrequency:
 
+        kill_load_kafka_topic(generatorJarPath)  # kill dangling kafka data loading jobs
+        time.sleep(1)
+
+        kafkaBinaryPath = "aaic-shk-kafka001 /home/ubuntu/kafka/kafka_2.12-2.4.0/"
+
+        deleteKafkaTopic(topic, bootStrapServers, kafkaBinaryPath)
+        deleteKafkaTopic(outputTopic, bootStrapServers, kafkaBinaryPath)
+        deleteKafkaTopic("messages", bootStrapServers, kafkaBinaryPath)
+
+        createKafkaTopic(topic, parallelism, bootStrapServers, kafkaBinaryPath)
+        createKafkaTopic(outputTopic, parallelism, bootStrapServers, kafkaBinaryPath)
+        createKafkaTopic("messages", parallelism, bootStrapServers, kafkaBinaryPath)
+
+
+        outputFilePathAndName = f"throughput/{outputbaseName}-{approach}-{parallelism}p-{wSize}wsz-{wSlide}wsl_{i+1}.csv"
+        logFilePathAndName = f"logs/{outputbaseName}-{approach}-{parallelism}p-{wSize}wsz-{wSlide}wsl_{i+1}.csv"
+        logFile = openFile(logFilePathAndName)
         # start cluster
         subprocess.Popen(startCluster, shell=True,stdout=subprocess.PIPE, stderr=subprocess.PIPE).communicate()
         print("Cluster Started..")
@@ -157,14 +167,14 @@ def executeAndSaveLatency(experimentFrequency, executionTimeSeconds, waitBetween
                 logFile.write(f"{datetime.now()} All vertices are RUNNING or FINISHED. Job is fully started or completed.\n\n")
                 break
 
+
             # Otherwise, sleep and poll again
             time.sleep(1)
-
+        #
         print(str(datetime.now()) + " Job Status: " + str(y.status_code) + ", " + y.text)
         logFile.write(str(datetime.now()) + "Job Status: " + str(y.status_code) + ", " + y.text + "\n \n")
 
         time.sleep(deploymentTime)     #wait until pipeline turns blue
-
 
         # collect source stats by polling
         pollThroughputThread = threading.Thread(target=poll_throughput_daemon,
@@ -184,10 +194,114 @@ def executeAndSaveLatency(experimentFrequency, executionTimeSeconds, waitBetween
 
         pollVerticesThread.start()
 
+        #bitcoinAlpha
+        # "pregel_min_2_"
         # Load kafka dataset
-        load_kafka_data(topic,bootStrapServers,generatorJarPath,generatorConf_home,generatorConf_dest,"bitcoinAlpha",rateLimiter)
+        # load_kafka_data(topic,bootStrapServers,generatorJarPath,generatorConf_home,generatorConf_dest,"cnr-2000",rateLimiter)
+        load_kafka_data2(topic, bootStrapServers, generatorJarPath, generatorConf_home, generatorConf_dest, "cnr-2000",
+                        rateLimiter)
 
-        # Execute for executionTimeSeconds
+
+        # Separate running statistics for every operator
+        backpressure_stats = {}
+
+        THRESHOLD = 0.12  # 10%
+        MIN_SAMPLES = 3  # Don't trigger on first/second measurement
+        POLL_INTERVAL = 1  # seconds
+
+        while True:
+
+            y = getJobOverview(base_url, job_id)
+            vertices = y.json().get("vertices", [])
+
+            for vertex in vertices:
+
+                vertex_id = vertex["id"]
+                vertex_name = vertex.get("name", vertex_id)
+
+                # Get backpressure for this operator
+                url = (
+                    f"{base_url}/jobs/{job_id}"
+                    f"/vertices/{vertex_id}/backpressure"
+                )
+
+                response = requests.get(url)
+                response.raise_for_status()
+
+                bp_data = response.json()
+
+                subtasks = bp_data.get("subtasks", [])
+
+                if not subtasks:
+                    continue
+
+                # Get backpressure ratio for each subtask
+                ratios = [
+                    subtask.get("ratio", 0.0)
+                    for subtask in subtasks
+                ]
+
+                if not ratios:
+                    continue
+
+                # Operator backpressure = highest backpressure
+                # among its subtasks
+                current_backpressure = max(ratios)
+
+                # Initialize operator statistics
+                if vertex_id not in backpressure_stats:
+                    backpressure_stats[vertex_id] = {
+                        "name": vertex_name,
+                        "samples": 0,
+                        "sum": 0.0,
+                        "average": 0.0
+                    }
+
+                stats = backpressure_stats[vertex_id]
+
+                # Update running average
+                stats["samples"] += 1
+                stats["sum"] += current_backpressure
+                stats["average"] = (
+                        stats["sum"] / stats["samples"]
+                )
+
+                print(
+                    f"{vertex_name}: "
+                    f"current={current_backpressure * 100:.2f}%, "
+                    f"average={stats['average'] * 100:.2f}%"
+                )
+
+                # Trigger only after enough samples
+                if (
+                        stats["samples"] >= MIN_SAMPLES
+                        and stats["average"] > THRESHOLD
+                ):
+                    print(
+                        f"BACKPRESSURE LIMIT EXCEEDED: "
+                        f"{vertex_name} "
+                        f"running average="
+                        f"{stats['average'] * 100:.2f}%"
+                    )
+
+                    logFile.write(
+                        f"{datetime.now()} "
+                        f"Backpressure exceeded 10% for "
+                        f"{vertex_name}. "
+                        f"Current={current_backpressure * 100:.2f}%, "
+                        f"Running average={stats['average'] * 100:.2f}%\n\n"
+                    )
+
+                    break
+
+            else:
+                # No operator exceeded 10%
+                time.sleep(POLL_INTERVAL)
+                continue
+
+            # An operator exceeded 10%
+            break
+            # Execute for executionTimeSeconds
         time.sleep(executionTimeSeconds)
 
         job_id = json.dumps(x.json()['jobid'], indent=4).replace('"', '')
@@ -197,15 +311,18 @@ def executeAndSaveLatency(experimentFrequency, executionTimeSeconds, waitBetween
         # terminate job
         z = terminateJob(base_url, job_id)
         logFile.write(str(datetime.now()) + "Terminate Job Status: " + str(z.status_code) + ", " + z.text + "\n \n")
+        print(str(datetime.now()) + "Terminate Job Status: " + str(z.status_code) + ", " + z.text + "\n \n")
         time.sleep(waitBetweenExecutionsSec)
+        kill_load_kafka_topic(generatorJarPath)
         deleteJar(base_url, jar_id)
+
 
         print("Running calculateLatencies jar ...")
 
         uploadJar(base_url, "/home/komal/IdeaProjects/calculateLatency/target/calculateLateny-1.0.jar")
         x = getAllJars(base_url)
         jar_id = x.json()['files'][0]['id']
-        status = submitJob(base_url, jar_id, {"programArgs": f"{outputTopic}"})
+        status = submitJob(base_url, jar_id, {"programArgs": f"{outputTopic} {i+1}"})
 
         if status.status_code == 200:
             print(str(datetime.now()) + " Latencies Job submitted! ")
@@ -215,7 +332,7 @@ def executeAndSaveLatency(experimentFrequency, executionTimeSeconds, waitBetween
             exit(0)
         job_id = json.dumps(status.json()['jobid'], indent=4).replace('"', '')
 
-        time.sleep(60)
+        time.sleep(180)
         z = terminateJob(base_url, job_id)
         print("Finished calculating latencies for " + outputTopic)
         time.sleep(5)

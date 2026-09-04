@@ -1,9 +1,11 @@
 parameters:
   "dateFormat": "yyyy-MM-dd'T'HH:mm:ss.SSS"
-  "nodeFilePath": "bitcoinAlpha-nodes.txt"
-  "scenarioFilePath": "bitcoinAlpha-edges.txt"
-  "outputFileName": "bitcoinAlpha"
+  "nodeFilePath": "cnr-2000-nodes.txt"
+  "scenarioFilePath": "cnr-2000-edges.txt"
+  "outputFileName": "cnr-2000"
   "kafkaWrite": true
-  "topic": "testCC-inc-30p-5wsz-5wsl"
+  "topic": "out-inc-30p-10wsz-1wsl"
   "kafkaBootStrapServers": "172.16.0.64:9092,172.16.0.81:9092"
-  "rateLimiter": 150000000.0
+  "rateLimiter": 1000.0
+
+

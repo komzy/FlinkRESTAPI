@@ -12,13 +12,14 @@ def poll_throughput_daemon(base_url, job_id, outputFilePathAndName, parallelism,
     with open(outputFilePathAndName, "w") as statsFile:
         # Write header once
         statsFile.write(
-            "parallelism,wSlide,wSize,approach,expfrequency,idleness,edges,outputDuration,outRate,rec\n"
+            "parallelism,wSlide,wSize,approach,expfrequency,idleness,edges,outputDuration,outRate,rec,waitTime\n"
         )
 
         while True:
              prevValues = read_stats(statsFile, base_url, job_id, parallelism, wSlide,wSize, approach,
                         expFrequency,sourceDeploymentTime, sinkDeploymentTime, idleness, prevValues, stateExpirationTime, deploymentTime)
              statsFile.flush()  # Ensure data is written immediately
+             time.sleep(1)
 
 
 
@@ -71,7 +72,7 @@ def read_stats(statsFile, base_url, job_id, parallelism, wSlide,wSize, approach,
 
         row = (f"{parallelism},{wSlide},{wSize},{approach},{expFrequency},"
                f"{idleness},{edges},{outputDuration},"
-               f"{outRate},{nodes}")
+               f"{outRate},{nodes},{waitTime}")
 
         statsFile.write(row + "\n")
 

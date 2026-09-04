@@ -2,9 +2,9 @@
 
 parameters:
   kafka:
-    inputTopic: testCC-inc-30p-5wsz-5wsl
+    inputTopic: out-inc-30p-10wsz-1wsl
     #inputTopic: bitcoinAlpha_P10
-    outputTopic: testCCoutput-inc-30p-5wsz-5wsl
+    outputTopic: outCC-inc-30p-10wsz-1wsl
     latencyTopic: not #only for testing
     kafkaBootStrapServers: 172.16.0.64:9092,172.16.0.81:9092
     groupId: test_group
@@ -14,10 +14,10 @@ parameters:
     clusterMode: true
     maxOutOfOderness: 0
     idleness: 1  #should be greater or twice than windowSize
-    windowSize: 5
-    windowSlide: 5
+    windowSize: 10
+    windowSlide: 1
     windowOffset: 0
-    stateExpirationTimer: 21   #in seconds = 2 x windowSize + windowSlide
+    stateExpirationTimer: 10   #in seconds = 2 x windowSize + windowSlide
     sourceOffset: latest   #"earliest" or "latest"
 
   app:
@@ -25,4 +25,4 @@ parameters:
     maximumSuperStep: 100
     userParseClass: StringParseJson # class name.
     query: CC   # CC: Connected Componenets, PR: Page Rank
-    approach: inc  #naive,　flinkWin, incremental
+    approach: inc      #naive,　flinkWin, incremental
