@@ -184,7 +184,7 @@ def load_kafka_data2(topic, bootstrap_servers, generatorClusterPath, generatorCo
     java_cmd = " ".join(shlex.quote(arg) for arg in java_args)
     ssh_cmd = f"ssh {shlex.quote(host)} 'cd {shlex.quote(remote_path)} && {java_cmd}'"
 
-    print("Running command:", ssh_cmd)
+    print("Running command with rate:" + str(rateLimiter) + " "+ssh_cmd)
 
     # Execute command NON-BLOCKING using Popen
     # We capture stdout and stderr but do NOT wait yet.

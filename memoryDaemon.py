@@ -3,25 +3,32 @@ import json
 import time
 
 
-def poll_memory_daemon(base_url, job_id, outputFilePathAndName, parallelism, wSlide,wSize, approach, expFrequency, sourceDeploymentTime, sinkDeploymentTime, idleness):
+def poll_memory_daemon(base_url, job_id, outputFilePathAndName, parallelism, wSlide,
+                       wSize, approach, expFrequency, sourceDeploymentTime,
+                       sinkDeploymentTime, idleness,kill_trigger):
     print("polling source memory stats...")
 
     prevValues = [0,0]
     outputFilePathAndName=outputFilePathAndName.replace("throughput", "memory")
 
-    with open(outputFilePathAndName, "w") as statsFile:
-        # Write header once
-        statsFile.write(
-            "parallelism,wSlide,wSize,approach,expfrequency,"
-            "outputDuration,TotalJVMHeap,AvgJVMHeap,sourceBackPressure,sinkBackPressure,sourceBusyTime,sinkBusyTime""\n"
-        )
-
+    with open(outputFilePathAndName, "a") as statsFile:
         while True:
-             prevValues = memory_stats(statsFile, base_url, job_id, parallelism, wSlide,wSize, approach,
-                        expFrequency, sinkDeploymentTime, prevValues)
-             statsFile.flush()  # Ensure data is written immediately
-             time.sleep(1)
+            if kill_trigger.is_set():
+                print("Memory Daemon kill trigger")
+                break
 
+            try:
+                 prevValues = memory_stats(statsFile, base_url, job_id, parallelism, wSlide,wSize, approach,
+                            expFrequency, sinkDeploymentTime, prevValues)
+                 statsFile.flush()  # Ensure data is written immediately
+            except Exception as e:
+                print("[Memory Daemon] Flink API went offline or job ended")
+                if kill_trigger.is_set():
+                     break
+
+            if kill_trigger.wait(timeout=1.0):
+                print("[Memory Daemon] kill trigger detected during sleep")
+                break
 
 def memory_stats(statsFile, base_url, job_id, parallelism, wSlide,wSize, approach,
                expFrequency, sinkDeploymentTime, prevValues):

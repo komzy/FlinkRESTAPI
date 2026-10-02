@@ -4,8 +4,8 @@ parameters:
   "scenarioFilePath": "cnr-2000-edges.txt"
   "outputFileName": "cnr-2000"
   "kafkaWrite": true
-  "topic": "out-inc-30p-10wsz-1wsl"
+  "topic": "out-inc-30p-100wsz-1wsl"
   "kafkaBootStrapServers": "172.16.0.64:9092,172.16.0.81:9092"
-  "rateLimiter": 1000.0
+  "rateLimiter": 700.0
 
 

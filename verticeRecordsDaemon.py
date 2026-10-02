@@ -3,14 +3,26 @@ import json
 import time
 
 
-def poll_vertices_daemon(base_url, job_id, outputFilePathAndName):
+def poll_vertices_daemon(base_url, job_id, outputFilePathAndName, kill_trigger):
     print("polling vertex statistics...")
 
     outputFilePathAndName = outputFilePathAndName.replace("throughput", "vertices")
 
     while True:
-        write_vertex_stats(base_url, job_id, outputFilePathAndName)
-        time.sleep(1)
+        if kill_trigger.is_set():
+            print("Vertices Daemon kill trigger")
+            break
+
+        try:
+            write_vertex_stats(base_url, job_id, outputFilePathAndName)
+        except Exception as e:
+            print("[Vertices Daemon] Flink API went offline or job ended")
+            if kill_trigger.is_set():
+                break
+
+        if kill_trigger.wait(timeout=1.0):
+            print("[Vertices Daemon] kill trigger detected during sleep")
+            break
 
 
 def write_vertex_stats(base_url, job_id, outputFilePathAndName):
@@ -21,7 +33,7 @@ def write_vertex_stats(base_url, job_id, outputFilePathAndName):
 
     # Overwrite the file every poll
     with open(outputFilePathAndName, "w") as statsFile:
-        statsFile.write("vertexName,read-records,write-records\n")
+        statsFile.write("name,read-records,write-records\n")
 
         for vertex in vertices:
             name = vertex.get("name", "").replace(",","")

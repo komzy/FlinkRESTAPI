@@ -2,22 +2,22 @@
 
 parameters:
   kafka:
-    inputTopic: out-inc-30p-10wsz-1wsl
+    inputTopic: out-inc-30p-100wsz-1wsl
     #inputTopic: bitcoinAlpha_P10
-    outputTopic: outCC-inc-30p-10wsz-1wsl
+    outputTopic: outCC-inc-30p-100wsz-1wsl
     latencyTopic: not #only for testing
     kafkaBootStrapServers: 172.16.0.64:9092,172.16.0.81:9092
-    groupId: test_group
+    groupId: test_grp
     parallelism: 30
 
   flink:
     clusterMode: true
     maxOutOfOderness: 0
     idleness: 1  #should be greater or twice than windowSize
-    windowSize: 10
+    windowSize: 100
     windowSlide: 1
     windowOffset: 0
-    stateExpirationTimer: 10   #in seconds = 2 x windowSize + windowSlide
+    stateExpirationTimer: 100  #in seconds = 2 x windowSize + windowSlide
     sourceOffset: latest   #"earliest" or "latest"
 
   app:

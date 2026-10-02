@@ -4,22 +4,30 @@ import time
 
 
 def poll_throughput_daemon(base_url, job_id, outputFilePathAndName, parallelism, wSlide,wSize, approach, expFrequency,
-                             sourceDeploymentTime, sinkDeploymentTime, idleness, stateExpirationTime, deploymentTime):
+                             sourceDeploymentTime, sinkDeploymentTime, idleness, stateExpirationTime, deploymentTime, kill_trigger):
     print("polling source stats...")
 
     prevValues = [0,0, None]
 
-    with open(outputFilePathAndName, "w") as statsFile:
-        # Write header once
-        statsFile.write(
-            "parallelism,wSlide,wSize,approach,expfrequency,idleness,edges,outputDuration,outRate,rec,waitTime\n"
-        )
+    with open(outputFilePathAndName, "a") as statsFile:
 
         while True:
-             prevValues = read_stats(statsFile, base_url, job_id, parallelism, wSlide,wSize, approach,
-                        expFrequency,sourceDeploymentTime, sinkDeploymentTime, idleness, prevValues, stateExpirationTime, deploymentTime)
-             statsFile.flush()  # Ensure data is written immediately
-             time.sleep(1)
+             if kill_trigger.is_set():
+                 print("Throughput Daemon kill trigger")
+                 break
+
+             try:
+                 prevValues = read_stats(statsFile, base_url, job_id, parallelism, wSlide,wSize, approach,
+                            expFrequency,sourceDeploymentTime, sinkDeploymentTime, idleness, prevValues, stateExpirationTime, deploymentTime)
+                 statsFile.flush()  # Ensure data is written immediately
+             except Exception as e:
+                 print("[Throughput Daemon] Flink API went offline or job ended")
+                 if kill_trigger.is_set():
+                     break
+
+             if kill_trigger.wait(timeout=1.0):
+                 print("[Throughput Daemon] kill trigger detected during sleep")
+                 break
 
 
 
