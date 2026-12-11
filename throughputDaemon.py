@@ -47,8 +47,6 @@ def read_stats(statsFile, base_url, job_id, parallelism, wSlide,wSize, approach,
     sourceVertex = vertices[1]
     sinkVertex = vertices[-1]
     idleness_ms = idleness * 1000
-    if approach == "loop":
-        idleness_ms = 0
     deploymentTime_ms = deploymentTime * 1000
 
     # initialize variables
