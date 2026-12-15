@@ -6,7 +6,7 @@ import time
 def poll_memory_daemon(base_url, job_id, outputFilePathAndName, parallelism, wSlide,
                        wSize, approach, expFrequency, sourceDeploymentTime,
                        sinkDeploymentTime, idleness,kill_trigger):
-    print("polling source memory stats...")
+    print("[Memory Daemon Logger] Started")
 
     prevValues = [0,0]
     outputFilePathAndName=outputFilePathAndName.replace("throughput", "memory")
@@ -42,36 +42,31 @@ def memory_stats(statsFile, base_url, job_id, parallelism, wSlide,wSize, approac
     vertices = jsonTxt.get("vertices", [])
 
     sourceVertex = vertices[1]
-    sinkVertex = vertices[-3]
+    sinkVertex = vertices[-1]
+    feedbackVertex = vertices[0]
 
     # initialize variables
     outputDuration = 0
 
+    feedbackmsgs = int(feedbackVertex.get("metrics", {}).get("write-records",0))
     edges = int(sourceVertex.get("metrics", {}).get("write-records", 0))
-    sourceBackPressure = int(sourceVertex.get("accumulated-backpressured-time", 0))
-    sourceBusyTime = int(sourceVertex.get("accumulated-busy-time", 0))
-
     execDurationSink = int(sinkVertex.get("duration", 0))
-    nodes = int(sinkVertex.get("metrics", {}).get("write-records", 0))
-    sinkBackPressure = int(sinkVertex.get("accumulated-backpressured-time", 0))
-    sinkBusyTime = int(sinkVertex.get("accumulated-busy-time", 0))
+    nodes = int(sinkVertex.get("metrics", {}).get("read-records", 0))
 
     # do not write if prev values same
     if edges <= prevEdges and  nodes <= prevNodes:
         return prevValues
 
-    if nodes > prevNodes:
-        outputDuration = execDurationSink - sinkDeploymentTime
+
+    outputDuration = execDurationSink - sinkDeploymentTime
 
     metrics = getTaskManagerMetrics(base_url,getTaskManagers(base_url))
     total_heap = sum_heap_used(metrics)
     average_heap = avg_heap_used(metrics)
 
     row = (f"{parallelism},{wSlide},{wSize},{approach},{expFrequency},{outputDuration},"
-           f"{total_heap},{average_heap},{sourceBackPressure},"
-           f"{sinkBackPressure},{sourceBusyTime},{sinkBusyTime}")
+           f"{total_heap},{average_heap},{edges},{nodes},{feedbackmsgs}")
 
     statsFile.write(row + "\n")
-
 
     return [edges,nodes]
