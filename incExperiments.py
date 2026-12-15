@@ -43,7 +43,7 @@ def main():
     generatorConf_home = "/home/ubuntu/komal/flink/IncExperiments/conf/parameters_generator.yml"  # path your system
     generatorConf_dest = "shk-kafka001:/home/ubuntu/kafka/kafka_2.12-2.4.0/conf/parameters.yml"  # path on cluster
 
-    flinkBinaryPath = "/mnt/flink/flinkBinaries/flink-1.20.2/"
+    flinkBinaryPath = "/mnt/flink/flinkBinaries/flink-1.20.2/"   # flinkbinary on cluster
     jarFilePath = "/home/ubuntu/komal/flink/IncExperiments/jars/StreamingGraph-1.0.jar"  # flink job jar on your system
     generatorJarPath = "shk-kafka001:/home/ubuntu/kafka/kafka_2.12-2.4.0/SendGzipToKafka-1.0-jar-with-dependencies.jar"  # generator jar on kafkacluster
 
